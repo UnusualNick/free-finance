@@ -1,0 +1,18 @@
+[project]
+name = "free-finance"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "django>=5.2.10",
+    "djangorestframework>=3.16.1",
+    "faker>=40.1.0",
+    "gunicorn>=23.0.0",
+    "pandas>=2.3.3",
+    "pre-commit>=4.5.1",
+    "psycopg-binary>=3.3.2",
+    "python-dotenv>=1.2.1",
+    "ruff>=0.14.11",
+    "whitenoise>=6.11.0",
+]
