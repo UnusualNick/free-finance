@@ -11,8 +11,12 @@ import {
   Tooltip,
   Legend,
 } from 'chart.js';
+import { LayoutDashboard, Wallet, CreditCard, ArrowUpRight, ArrowDownLeft, LogOut } from 'lucide-react';
+
 import api from './api';
 import './App.css';
+import { Button } from './components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from './components/ui/card';
 
 ChartJS.register(
   CategoryScale,
@@ -52,55 +56,133 @@ const Dashboard = () => {
         labels: transactions.slice(0, 10).map(t => t.date).reverse(),
         datasets: [
             {
-                label: 'Recent Amounts',
+                label: 'Amount',
                 data: transactions.slice(0, 10).map(t => t.amount).reverse(),
-                borderColor: 'rgb(75, 192, 192)',
-                backgroundColor: 'rgba(75, 192, 192, 0.5)',
-                tension: 0.1,
+                borderColor: 'hsl(222.2 47.4% 11.2%)', // primary color
+                backgroundColor: 'hsl(222.2 47.4% 11.2% / 0.5)',
+                tension: 0.3,
             },
         ],
     };
 
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false,
+            },
+        },
+        scales: {
+             x: {
+                grid: {
+                    display: false,
+                }
+             },
+             y: {
+                grid: {
+                    color: 'hsl(210 40% 96.1%)', // muted color
+                }
+             }
+        }
+    };
+
     return (
-        <div className="dashboard-container">
-            <header className="app-header">
-                <h1>Free Finance Tracker</h1>
-                <div className="user-controls">
-                    <a href="/admin/">Admin Panel</a>
+        <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+            <header className="border-b px-6 py-4 flex items-center justify-between bg-card">
+                <div className="flex items-center gap-2">
+                    <LayoutDashboard className="h-6 w-6 text-primary" />
+                    <h1 className="text-xl font-bold tracking-tight">Free Finance</h1>
+                </div>
+                <div className="flex items-center gap-4">
+                    <a href="/admin/">
+                        <Button variant="outline">Admin Panel</Button>
+                    </a>
                 </div>
             </header>
 
-            <div className="stats-grid">
-                <div className="stat-card balance-card">
-                    <h2>Total Balance</h2>
-                    <p className="big-number">{balance.toFixed(2)} <span className="currency">RUB</span></p>
+            <main className="flex-1 p-6 grid gap-6 md:grid-cols-2 lg:grid-cols-7 max-w-7xl mx-auto w-full">
+                
+                {/* Stats Section */}
+                <div className="col-span-2 lg:col-span-7 grid gap-4 md:grid-cols-3">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
+                            <Wallet className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{balance.toFixed(2)} RUB</div>
+                            <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Income</CardTitle>
+                            <ArrowUpRight className="h-4 w-4 text-green-500" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">+0.00 RUB</div>
+                            <p className="text-xs text-muted-foreground">Recent deposits</p>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Expenses</CardTitle>
+                            <ArrowDownLeft className="h-4 w-4 text-red-500" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">-0.00 RUB</div>
+                            <p className="text-xs text-muted-foreground">Recent spending</p>
+                        </CardContent>
+                    </Card>
                 </div>
-            </div>
-            
-            <div className="chart-section">
-                <h3>Financial Overview</h3>
-                <div className="chart-wrapper">
-                    <Line options={{ responsive: true, maintainAspectRatio: false }} data={chartData} />
-                </div>
-            </div>
 
-            <div className="transactions-section">
-                <h3>Recent Transactions</h3>
-                <div className="transactions-list">
-                    {transactions.map(t => (
-                        <div key={t.id} className="transaction-item">
-                            <div className="tx-date">{t.date}</div>
-                            <div className="tx-details">
-                                <span className="tx-category">{t.category_name || 'Uncategorized'}</span>
-                                <span className="tx-wallet">{t.wallet_name}</span>
+                {/* Chart Section */}
+                <Card className="col-span-2 lg:col-span-4">
+                    <CardHeader>
+                        <CardTitle>Overview</CardTitle>
+                        <CardDescription>Recent transaction activity across all wallets.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="h-[300px]">
+                        {transactions.length > 0 ? (
+                            <Line options={chartOptions} data={chartData} />
+                        ) : (
+                            <div className="h-full flex items-center justify-center text-muted-foreground">
+                                No data available
                             </div>
-                            <div className={`tx-amount ${t.amount < 0 ? 'expense' : 'income'}`}>
-                                {t.amount} {t.currency}
-                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Recent Transactions List */}
+                <Card className="col-span-2 lg:col-span-3">
+                    <CardHeader>
+                        <CardTitle>Recent Transactions</CardTitle>
+                        <CardDescription>You made {transactions.length} transactions.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                            {transactions.slice(0, 5).map((t) => (
+                                <div key={t.id} className="flex items-center">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted">
+                                        <CreditCard className="h-4 w-4 text-muted-foreground" />
+                                    </div>
+                                    <div className="ml-4 space-y-1">
+                                        <p className="text-sm font-medium leading-none">{t.description || t.category_name || 'Uncategorized'}</p>
+                                        <p className="text-sm text-muted-foreground">{t.wallet_name} • {t.date}</p>
+                                    </div>
+                                    <div className={`ml-auto font-medium ${t.amount < 0 ? 'text-red-500' : 'text-green-500'}`}>
+                                        {t.amount > 0 ? '+' : ''}{t.amount} {t.currency}
+                                    </div>
+                                </div>
+                            ))}
+                            {transactions.length === 0 && (
+                                <p className="text-sm text-muted-foreground text-center py-4">No recent transactions.</p>
+                            )}
                         </div>
-                    ))}
-                </div>
-            </div>
+                    </CardContent>
+                </Card>
+            </main>
         </div>
     );
 };
