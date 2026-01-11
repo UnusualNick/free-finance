@@ -1,42 +1,75 @@
+/* src/App.css */
 #root {
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 2rem;
-  text-align: center;
+  text-align: left;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+.dashboard-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 1rem;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
 }
 
-.card {
-  padding: 2em;
+.stat-card {
+    background: #1a1a1a;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
 }
 
-.read-the-docs {
-  color: #888;
+.big-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #646cff;
+    margin: 0.5rem 0;
+}
+
+.chart-section, .transactions-section {
+    background: #1a1a1a;
+    padding: 1.5rem;
+    border-radius: 8px;
+}
+
+.chart-wrapper {
+    height: 300px;
+    width: 100%;
+}
+
+.transactions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.transaction-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.8rem;
+    background: #242424;
+    border-radius: 4px;
+}
+
+.tx-amount.income {
+    color: #4caf50;
+}
+
+.tx-amount.expense {
+    color: #f44336;
 }
