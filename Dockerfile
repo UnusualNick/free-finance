@@ -18,6 +18,10 @@ COPY pyproject.toml uv.lock ./
 # Install dependencies
 RUN uv sync --frozen
 
+# Place the virtualenv in the PATH
+ENV VIRTUAL_ENV=/app/.venv
+ENV PATH="/app/.venv/bin:$PATH"
+
 # Copy project
 COPY . .
 
@@ -25,4 +29,4 @@ COPY . .
 EXPOSE 8000
 
 # Default command (overridden in docker-compose)
-CMD ["uv", "run", "gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]

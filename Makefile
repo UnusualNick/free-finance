@@ -1,19 +1,19 @@
 # Docker & Compose
 .PHONY: up down build logs shell
 up:
-	docker-compose up -d
+	docker compose up -d
 
 down:
-	docker-compose down
+	docker compose down
 
 build:
-	docker-compose build
+	docker compose build
 
 logs:
-	docker-compose logs -f
+	docker compose logs -f
 
 shell:
-	docker-compose exec web bash
+	docker compose exec web bash
 
 # Django
 .PHONY: migrate makemigrations superuser run seed
