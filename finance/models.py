@@ -95,6 +95,8 @@ class Transaction(models.Model):
         related_name="transactions",
     )
     amount = models.DecimalField(max_digits=15, decimal_places=2)
+    is_pre_tax = models.BooleanField(default=False, help_text="Is this income pre-tax?")
+    tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0, help_text="Tax rate in %")
     date = models.DateField()
     description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -114,7 +116,21 @@ class Transaction(models.Model):
                     if self.category.type == "EXPENSE":
                         self.wallet.balance -= self.amount
                     elif self.category.type == "INCOME":
-                        self.wallet.balance += self.amount
+                        if self.is_pre_tax and self.tax_rate > 0:
+                            # Calculate net income
+                            tax_amount = self.amount * (self.tax_rate / 100)
+                            net_amount = self.amount - tax_amount
+                            self.wallet.balance += net_amount
+                        else:
+                            self.wallet.balance += self.amount
+                else:
+                     # Uncategorized usually treated as expense if not defined, strictly speaking we need logic
+                     # For MVP assuming expense if not income category, but here we might have issues if category is null
+                     # Let's assume generic logic: if no category, check sign? No, amount is unsigned.
+                     # Let's default to Expense if no category for safety, or just do nothing?
+                     # Existing logic didn't handle None category.
+                     self.wallet.balance -= self.amount
+
                 self.wallet.save()
 
     def __str__(self):

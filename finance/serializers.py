@@ -41,6 +41,7 @@ class FinancialObligationSerializer(serializers.ModelSerializer):
 
 class TransactionSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
+    category_type = serializers.CharField(source="category.type", read_only=True)
     wallet_name = serializers.CharField(source="wallet.name", read_only=True)
     target_wallet_name = serializers.CharField(
         source="target_wallet.name", read_only=True
@@ -56,7 +57,10 @@ class TransactionSerializer(serializers.ModelSerializer):
             "target_wallet_name",
             "category",
             "category_name",
+            "category_type",
             "amount",
+            "is_pre_tax",
+            "tax_rate",
             "date",
             "description",
             "created_at",

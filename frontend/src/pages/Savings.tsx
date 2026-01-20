@@ -1,0 +1,148 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
+import { ArrowLeft, PiggyBank, Plus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import api from '../api';
+import { Skeleton } from '../components/ui/skeleton';
+
+export const Savings = () => {
+    const navigate = useNavigate();
+    const [deposits, setDeposits] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    
+    // Form
+    const [name, setName] = useState('');
+    const [amount, setAmount] = useState('');
+    const [interest, setInterest] = useState('');
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const fetchData = async () => {
+        try {
+            const res = await api.get('obligations/');
+            setDeposits(res.data.filter((o: any) => o.type === 'DEPOSIT'));
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        try {
+            await api.post('obligations/', {
+                name,
+                amount,
+                type: 'DEPOSIT',
+                interest_rate: interest || 0,
+                status: 'ACTIVE'
+            });
+            fetchData();
+            setName('');
+            setAmount('');
+            setInterest('');
+        } catch (e) {
+            alert('Error adding deposit');
+        }
+    };
+
+    const totalSavings = deposits.reduce((acc, d) => acc + parseFloat(d.amount), 0);
+    const projectedYearly = deposits.reduce((acc, d) => {
+        const rate = parseFloat(d.interest_rate || 0) / 100;
+        return acc + (parseFloat(d.amount) * (1 + rate));
+    }, 0);
+
+    return (
+        <div className="min-h-screen bg-background text-foreground p-6">
+             <div className="max-w-4xl mx-auto space-y-6">
+                <Button variant="ghost" onClick={() => navigate('/')} className="mb-4 pl-0 hover:bg-transparent hover:text-primary transition-colors">
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
+                </Button>
+
+                <h1 className="text-3xl font-bold">Savings & Goals</h1>
+                
+                <div className="grid gap-6 md:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Total Savings</CardTitle>
+                            <CardDescription>Aggregate of all deposit accounts.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             {loading ? <Skeleton className="h-10 w-[150px]" /> : (
+                                <div className="text-4xl font-bold text-green-500">
+                                    {totalSavings.toFixed(2)} RUB
+                                </div>
+                             )}
+                        </CardContent>
+                    </Card>
+
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Projected Growth (1 Year)</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             <div className="text-3xl font-bold text-primary">
+                                {projectedYearly.toFixed(2)} RUB
+                             </div>
+                             <p className="text-sm text-muted-foreground mt-2">Based on individual interest rates</p>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Add New Deposit</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             <form onSubmit={handleSubmit} className="space-y-4">
+                                <input 
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                    placeholder="Deposit Name (e.g. Rainy Day)" 
+                                    value={name} onChange={e => setName(e.target.value)} required 
+                                />
+                                <div className="grid grid-cols-2 gap-4">
+                                    <input 
+                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        placeholder="Amount" type="number"
+                                        value={amount} onChange={e => setAmount(e.target.value)} required 
+                                    />
+                                    <input 
+                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        placeholder="Interest Rate %" type="number" step="0.1"
+                                        value={interest} onChange={e => setInterest(e.target.value)} 
+                                    />
+                                </div>
+                                <Button type="submit" className="w-full"><Plus className="mr-2 h-4 w-4" /> Create Deposit</Button>
+                             </form>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="col-span-2 md:col-span-1">
+                         <CardHeader>
+                            <CardTitle>Active Deposits</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             <div className="space-y-4">
+                                {deposits.map(d => (
+                                    <div key={d.id} className="flex items-center justify-between p-2 border rounded-md">
+                                        <div className="flex items-center gap-3">
+                                            <PiggyBank className="h-5 w-5 text-green-500" />
+                                            <div>
+                                                <div className="font-medium">{d.name}</div>
+                                                <div className="text-xs text-muted-foreground">{d.interest_rate}% APY</div>
+                                            </div>
+                                        </div>
+                                        <div className="font-bold">{d.amount}</div>
+                                    </div>
+                                ))}
+                             </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </div>
+    );
+};

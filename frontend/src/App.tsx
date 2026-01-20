@@ -1,6 +1,10 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Dashboard } from './pages/Dashboard';
+import { Expenses } from './pages/Expenses';
+import { Savings } from './pages/Savings';
+import { Debts } from './pages/Debts';
+import { Wallets } from './pages/Wallets';
 import { Login } from './pages/Login';
 import { useAuth } from './hooks/useAuth';
 
@@ -36,6 +40,26 @@ function App() {
             <Route path="/" element={
                 <PrivateRoute>
                     <Dashboard />
+                </PrivateRoute>
+            } />
+            <Route path="/expenses" element={
+                <PrivateRoute>
+                    <Expenses />
+                </PrivateRoute>
+            } />
+            <Route path="/savings" element={
+                <PrivateRoute>
+                    <Savings />
+                </PrivateRoute>
+            } />
+            <Route path="/debts" element={
+                <PrivateRoute>
+                    <Debts />
+                </PrivateRoute>
+            } />
+            <Route path="/wallets" element={
+                <PrivateRoute>
+                    <Wallets />
                 </PrivateRoute>
             } />
         </Routes>
