@@ -25,8 +25,11 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Copy project
 COPY . .
 
+# Make entrypoint executable
+RUN chmod +x start.sh
+
 # Expose port
 EXPOSE 8000
 
-# Default command (overridden in docker-compose)
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+# Default command
+CMD ["/app/start.sh"]
