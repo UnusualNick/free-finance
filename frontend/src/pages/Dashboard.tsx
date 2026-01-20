@@ -226,7 +226,8 @@ export const Dashboard = () => {
         };
     };
 
-    const interactiveCardClass = "transition-all duration-300 hover:shadow-lg cursor-pointer group";
+    const interactiveCardClass = "transition-all duration-300 hover:shadow-lg cursor-pointer group hover:border-primary/50";
+    const staticCardClass = "cursor-default";
     const underlineClass = "relative w-fit after:content-[''] after:absolute after:w-0 after:h-0.5 after:bottom-0 after:left-0 after:bg-primary after:transition-all after:duration-500 after:ease-cubic group-hover:after:w-full";
 
     return (
@@ -307,9 +308,9 @@ export const Dashboard = () => {
                 </div>
 
                 {/* Main Line Chart with Projection */}
-                <Card className={`col-span-2 lg:col-span-4 ${interactiveCardClass}`}>
+                <Card className={`col-span-2 lg:col-span-4 ${staticCardClass}`}>
                     <CardHeader>
-                        <CardTitle className={underlineClass}>Monthly Expenses Trend</CardTitle>
+                        <CardTitle>Monthly Expenses Trend</CardTitle>
                         <CardDescription>Last 12 Months vs Seasonal Projection (Next 6 Mo).</CardDescription>
                     </CardHeader>
                     <CardContent className="h-[300px]">
@@ -345,9 +346,9 @@ export const Dashboard = () => {
                 </Card>
                 
                  {/* Obligations Bar Chart */}
-                 <Card className={`col-span-2 lg:col-span-4 ${interactiveCardClass}`}>
+                 <Card className={`col-span-2 lg:col-span-4 ${staticCardClass}`}>
                     <CardHeader>
-                        <CardTitle className={underlineClass}>Financial Obligations</CardTitle>
+                        <CardTitle>Financial Obligations</CardTitle>
                         <CardDescription>Debts, Credits, and Deposits.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-[300px]">
@@ -364,9 +365,9 @@ export const Dashboard = () => {
                 </Card>
 
                 {/* Recent Transactions List */}
-                <Card className={`col-span-2 lg:col-span-3 ${interactiveCardClass}`}>
+                <Card className={`col-span-2 lg:col-span-3 ${staticCardClass}`}>
                     <CardHeader>
-                        <CardTitle className={underlineClass}>Recent Transactions</CardTitle>
+                        <CardTitle>Recent Transactions</CardTitle>
                         <CardDescription>Latest financial activity.</CardDescription>
                     </CardHeader>
                     <CardContent>
