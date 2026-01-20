@@ -13,9 +13,8 @@ class WalletSerializer(serializers.ModelSerializer):
         model = Wallet
         fields = ["id", "name", "bank_name", "balance", "currency", "created_at", "monthly_profitability"]
         read_only_fields = [
-            "balance",
             "created_at",
-        ]  # Balance is updated via transactions
+        ]  # Balance can be manually adjusted or updated via transactions
 
     def get_monthly_profitability(self, obj):
         # Calculate Income - Expenses for the last 30 days

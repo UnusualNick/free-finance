@@ -66,12 +66,14 @@ export const Wallets = () => {
             currency: wallet.currency
         });
         setIsCreating(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const startCreate = () => {
         setEditingWallet(null);
         setFormData({ name: '', bank_name: '', balance: '', currency: 'RUB' });
         setIsCreating(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const resetForm = () => {
@@ -177,7 +179,7 @@ export const Wallets = () => {
                                             <Button 
                                                 variant="ghost" 
                                                 size="icon" 
-                                                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                className="absolute top-8 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
                                                 onClick={() => startEdit(w)}
                                             >
                                                 <Pencil className="h-4 w-4" />
