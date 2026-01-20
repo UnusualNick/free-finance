@@ -18,11 +18,16 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.views.generic import TemplateView
+from core.views import login_view, logout_view, user_view, get_csrf_token
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("finance.urls")),
+    path("api/auth/login/", login_view, name="api_login"),
+    path("api/auth/logout/", logout_view, name="api_logout"),
+    path("api/auth/user/", user_view, name="api_user"),
+    path("api/auth/csrf/", get_csrf_token, name="api_csrf"),
     path("auth/", include("rest_framework.urls")),
     # Catch-all for React frontend (handles client-side routing)
-    re_path(r"^.*$", TemplateView.as_view(template_name="index.html")),
+    re_path(r"^(?!api|admin|static|media).*$", TemplateView.as_view(template_name="index.html")),
 ]
