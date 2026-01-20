@@ -22,7 +22,7 @@ from django.views.generic import TemplateView
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("finance.urls")),
-    path("auth/", include("rest_framework.urls")), 
+    path("auth/", include("rest_framework.urls")),
     # Catch-all for React frontend (handles client-side routing)
     re_path(r"^.*$", TemplateView.as_view(template_name="index.html")),
 ]

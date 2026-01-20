@@ -1,7 +1,8 @@
-from django.db import models
+from django.db import models, transaction
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
+
 
 class Wallet(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="wallets")
@@ -13,15 +14,24 @@ class Wallet(models.Model):
     def __str__(self):
         return f"{self.name} ({self.currency})"
 
+
 class Category(models.Model):
     CATEGORY_TYPES = [
         ("INCOME", "Income"),
         ("EXPENSE", "Expense"),
     ]
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="categories", null=True, blank=True)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="categories", null=True, blank=True
+    )
     name = models.CharField(max_length=100)
     type = models.CharField(max_length=20, choices=CATEGORY_TYPES)
-    parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="children")
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="children",
+    )
 
     class Meta:
         verbose_name_plural = "Categories"
@@ -29,9 +39,61 @@ class Category(models.Model):
     def __str__(self):
         return f"{self.name} ({self.get_type_display()})"
 
+
+class FinancialObligation(models.Model):
+    TYPES = [
+        ("DEBT", "Debt (I owe)"),
+        ("CREDIT", "Credit (Owed to me)"),
+        ("DEPOSIT", "Deposit/Savings"),
+    ]
+    STATUS_CHOICES = [
+        ("ACTIVE", "Active"),
+        ("CLOSED", "Closed/Paid"),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="obligations")
+    name = models.CharField(max_length=100)
+    type = models.CharField(max_length=20, choices=TYPES)
+    amount = models.DecimalField(
+        max_digits=15, decimal_places=2, help_text="Total amount"
+    )
+    interest_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Annual interest rate %",
+    )
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(
+        null=True, blank=True, help_text="Deadline or maturity date"
+    )
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="ACTIVE")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.get_type_display()})"
+
+
 class Transaction(models.Model):
-    wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name="transactions")
-    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name="transactions")
+    wallet = models.ForeignKey(
+        Wallet, on_delete=models.CASCADE, related_name="transactions"
+    )
+    target_wallet = models.ForeignKey(
+        Wallet,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="incoming_transactions",
+        help_text="For transfers between wallets",
+    )
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="transactions",
+    )
     amount = models.DecimalField(max_digits=15, decimal_places=2)
     date = models.DateField()
     description = models.TextField(blank=True)
@@ -40,13 +102,20 @@ class Transaction(models.Model):
     def save(self, *args, **kwargs):
         # Atomic balance update (simple version, ideally should handle updates/deletes)
         is_new = self.pk is None
-        super().save(*args, **kwargs)
-        if is_new:
-            if self.category and self.category.type == "EXPENSE":
-                self.wallet.balance -= self.amount
-            elif self.category and self.category.type == "INCOME":
-                self.wallet.balance += self.amount
-            self.wallet.save()
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if is_new:
+                if self.target_wallet:
+                    # Transfer Logic
+                    self.wallet.balance -= self.amount
+                    self.target_wallet.balance += self.amount
+                    self.target_wallet.save()
+                elif self.category:
+                    if self.category.type == "EXPENSE":
+                        self.wallet.balance -= self.amount
+                    elif self.category.type == "INCOME":
+                        self.wallet.balance += self.amount
+                self.wallet.save()
 
     def __str__(self):
-        return f"{self.amount} - {self.category}"
+        return f"{self.amount} - {self.category or 'Transfer'}"
