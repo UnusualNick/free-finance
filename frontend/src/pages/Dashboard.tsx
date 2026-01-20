@@ -73,87 +73,46 @@ export const Dashboard = () => {
         }
     };
 
-    // Prepare chart data
-    const last10Tx = transactions.slice(0, 10).reverse();
-    const lineChartData = {
-        labels: last10Tx.map(t => t.date),
-        datasets: [
-            {
-                label: 'Transaction Amount',
-                data: last10Tx.map(t => parseFloat(t.amount)),
-                borderColor: 'hsl(222.2 47.4% 11.2%)',
-                backgroundColor: 'hsl(222.2 47.4% 11.2% / 0.5)',
-                tension: 0.3,
-            },
-        ],
-    };
-
-    // Group expenses by category for Pie Chart
-    const expensesByCategory: Record<string, number> = {};
-    transactions.forEach(t => {
-        if (parseFloat(t.amount) > 0) return; // Assuming negative is expense, OR we check category type. 
-        // Wait, amount is usually positive in DB, context depends on category type.
-        // Let's assume for this viz we just group by category name regardless of type for simplicity,
-        // or filter if we had type info easily available.
-        const cat = t.category_name || 'Uncategorized';
-        expensesByCategory[cat] = (expensesByCategory[cat] || 0) + parseFloat(t.amount);
-    });
-
-    const doughnutData = {
-        labels: Object.keys(expensesByCategory),
-        datasets: [
-            {
-                data: Object.values(expensesByCategory),
-                backgroundColor: [
-                    '#FF6384',
-                    '#36A2EB',
-                    '#FFCE56',
-                    '#4BC0C0',
-                    '#9966FF',
-                    '#FF9F40',
-                ],
-            },
-        ],
-    };
-    
-    // Obligations Bar Chart
-    const obligationsData = {
-        labels: obligations.map(o => o.name),
-        datasets: [
-            {
-                label: 'Amount',
-                data: obligations.map(o => parseFloat(o.amount)),
-                backgroundColor: obligations.map(o => o.type === 'DEBT' ? '#ef4444' : '#22c55e'),
-            }
-        ]
-    }
-
-    const chartOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: {
-                display: false,
-            },
-        },
-        scales: {
-             x: {
-                grid: {
-                    display: false,
+    // Prepare chart data for Projections (Simple Linear Regression for Demo)
+    const projectionData = () => {
+        // Just projection of last 10 days into next 5
+        const last10Values = last10Tx.map(t => parseFloat(t.amount));
+        const avg = last10Values.reduce((a, b) => a + b, 0) / (last10Values.length || 1);
+        const projected = Array(5).fill(avg); // Simple average projection
+        
+        return {
+            labels: [...last10Tx.map(t => t.date), 'Next 1', 'Next 2', 'Next 3', 'Next 4', 'Next 5'],
+            datasets: [
+                {
+                    label: 'Historical',
+                    data: [...last10Values, null, null, null, null, null],
+                    borderColor: 'hsl(222.2 47.4% 11.2%)',
+                    backgroundColor: 'hsl(222.2 47.4% 11.2% / 0.5)',
+                    tension: 0.3,
+                },
+                {
+                    label: 'Projection',
+                    data: [
+                         ...Array(last10Values.length - 1).fill(null),
+                         last10Values[last10Values.length - 1], // connect lines
+                         ...projected
+                    ],
+                    borderColor: 'hsl(217.2 91.2% 59.8%)', // blue
+                    borderDash: [5, 5],
+                    tension: 0.3,
+                    pointStyle: 'rectRot'
                 }
-             },
-             y: {
-                grid: {
-                    color: 'hsl(210 40% 96.1%)',
-                }
-             }
-        }
+            ],
+        };
     };
+
+    const interactiveCardClass = "transition-all duration-300 hover:shadow-lg cursor-pointer group";
+    const underlineClass = "relative after:content-[''] after:absolute after:w-0 after:h-0.5 after:bottom-0 after:left-0 after:bg-primary after:transition-all after:duration-300 group-hover:after:w-full";
 
     return (
         <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
-            <header className="border-b px-6 py-4 flex items-center justify-between bg-card">
-                <div className="flex items-center gap-2">
+            <header className="border-b px-6 py-4 flex items-center justify-between bg-card sticky top-0 z-10 shadow-sm">
+                <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.location.reload()}>
                     <LayoutDashboard className="h-6 w-6 text-primary" />
                     <h1 className="text-xl font-bold tracking-tight">Free Finance</h1>
                 </div>
@@ -169,39 +128,39 @@ export const Dashboard = () => {
                 
                 {/* Stats Section */}
                 <div className="col-span-2 lg:col-span-7 grid gap-4 md:grid-cols-4">
-                    <Card>
+                    <Card className={interactiveCardClass}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
-                            <Wallet className="h-4 w-4 text-muted-foreground" />
+                            <CardTitle className={`text-sm font-medium ${underlineClass}`}>Total Balance</CardTitle>
+                            <Wallet className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{balance.toFixed(2)} RUB</div>
                         </CardContent>
                     </Card>
-                     <Card>
+                     <Card className={interactiveCardClass}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Income (MoM)</CardTitle>
-                            <ArrowUpRight className="h-4 w-4 text-green-500" />
+                            <CardTitle className={`text-sm font-medium ${underlineClass}`}>Income (MoM)</CardTitle>
+                            <ArrowUpRight className="h-4 w-4 text-green-500 group-hover:scale-110 transition-transform" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">+12,340 RUB</div>
                             <p className="text-xs text-muted-foreground">+5% from last month</p>
                         </CardContent>
                     </Card>
-                     <Card>
+                     <Card className={interactiveCardClass}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Expenses (MoM)</CardTitle>
-                            <ArrowDownLeft className="h-4 w-4 text-red-500" />
+                            <CardTitle className={`text-sm font-medium ${underlineClass}`}>Expenses (MoM)</CardTitle>
+                            <ArrowDownLeft className="h-4 w-4 text-red-500 group-hover:scale-110 transition-transform" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">-8,200 RUB</div>
                             <p className="text-xs text-muted-foreground">-2% from last month</p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card className={interactiveCardClass}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Active Debts</CardTitle>
-                            <Banknote className="h-4 w-4 text-red-500" />
+                            <CardTitle className={`text-sm font-medium ${underlineClass}`}>Active Debts</CardTitle>
+                            <Banknote className="h-4 w-4 text-red-500 group-hover:rotate-12 transition-transform" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{obligations.filter(o => o.type === 'DEBT' && o.status === 'ACTIVE').length}</div>
@@ -209,15 +168,15 @@ export const Dashboard = () => {
                     </Card>
                 </div>
 
-                {/* Main Line Chart */}
-                <Card className="col-span-2 lg:col-span-4">
+                {/* Main Line Chart with Projection */}
+                <Card className={`col-span-2 lg:col-span-4 ${interactiveCardClass}`}>
                     <CardHeader>
-                        <CardTitle>Overview</CardTitle>
-                        <CardDescription>Recent transaction activity across all wallets.</CardDescription>
+                        <CardTitle className={underlineClass}>Overview & Projections</CardTitle>
+                        <CardDescription>Historical data vs Future Projection (avg).</CardDescription>
                     </CardHeader>
                     <CardContent className="h-[300px]">
                         {transactions.length > 0 ? (
-                            <Line options={chartOptions} data={lineChartData} />
+                            <Line options={chartOptions} data={projectionData()} />
                         ) : (
                             <div className="h-full flex items-center justify-center text-muted-foreground">
                                 No data available
@@ -227,9 +186,9 @@ export const Dashboard = () => {
                 </Card>
 
                 {/* Category Doughnut Chart */}
-                 <Card className="col-span-2 lg:col-span-3">
+                 <Card className={`col-span-2 lg:col-span-3 ${interactiveCardClass}`}>
                     <CardHeader>
-                        <CardTitle>Spending by Category</CardTitle>
+                        <CardTitle className={underlineClass}>Spending by Category</CardTitle>
                         <CardDescription>Distribution of expenses.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-[300px] flex justify-center">
@@ -244,9 +203,9 @@ export const Dashboard = () => {
                 </Card>
                 
                  {/* Obligations Bar Chart */}
-                 <Card className="col-span-2 lg:col-span-4">
+                 <Card className={`col-span-2 lg:col-span-4 ${interactiveCardClass}`}>
                     <CardHeader>
-                        <CardTitle>Financial Obligations</CardTitle>
+                        <CardTitle className={underlineClass}>Financial Obligations</CardTitle>
                         <CardDescription>Debts, Credits, and Deposits.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-[300px]">
@@ -261,15 +220,15 @@ export const Dashboard = () => {
                 </Card>
 
                 {/* Recent Transactions List */}
-                <Card className="col-span-2 lg:col-span-3">
+                <Card className={`col-span-2 lg:col-span-3 ${interactiveCardClass}`}>
                     <CardHeader>
-                        <CardTitle>Recent Transactions</CardTitle>
+                        <CardTitle className={underlineClass}>Recent Transactions</CardTitle>
                         <CardDescription>Latest financial activity.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
                             {transactions.slice(0, 5).map((t) => (
-                                <div key={t.id} className="flex items-center">
+                                <div key={t.id} className="flex items-center hover:bg-muted/50 p-2 rounded-lg transition-colors">
                                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted">
                                         <CreditCard className="h-4 w-4 text-muted-foreground" />
                                     </div>
