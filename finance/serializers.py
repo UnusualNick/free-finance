@@ -2,14 +2,41 @@ from rest_framework import serializers
 from .models import Wallet, Category, Transaction, FinancialObligation
 
 
+from django.utils import timezone
+from datetime import timedelta
+from django.db.models import Sum
+
 class WalletSerializer(serializers.ModelSerializer):
+    monthly_profitability = serializers.SerializerMethodField()
+
     class Meta:
         model = Wallet
-        fields = ["id", "name", "balance", "currency", "created_at"]
+        fields = ["id", "name", "bank_name", "balance", "currency", "created_at", "monthly_profitability"]
         read_only_fields = [
             "balance",
             "created_at",
         ]  # Balance is updated via transactions
+
+    def get_monthly_profitability(self, obj):
+        # Calculate Income - Expenses for the last 30 days
+        last_30_days = timezone.now().date() - timedelta(days=30)
+        
+        income = obj.transactions.filter(
+            date__gte=last_30_days, 
+            category__type="INCOME"
+        ).aggregate(Sum('amount'))['amount__sum'] or 0
+        
+        # Incoming transfers (if we count them as profitability? Maybe not, it's just a transfer)
+        # For simplicity, let's just count Income vs Expense categories for this wallet.
+        
+        expenses = obj.transactions.filter(
+            date__gte=last_30_days, 
+            category__type="EXPENSE"
+        ).aggregate(Sum('amount'))['amount__sum'] or 0
+        
+        # Also outgoing transfers to OTHER people? We don't have that yet, just internal.
+        
+        return income - expenses
 
 
 class CategorySerializer(serializers.ModelSerializer):

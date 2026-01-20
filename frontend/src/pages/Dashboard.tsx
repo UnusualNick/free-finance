@@ -134,34 +134,90 @@ export const Dashboard = () => {
             legend: {
                 position: 'top' as const,
             },
+            tooltip: {
+                callbacks: {
+                    label: function(context: any) {
+                        return context.parsed.y.toFixed(2) + ' RUB';
+                    }
+                }
+            }
         },
+        scales: {
+            y: {
+                title: {
+                    display: true,
+                    text: 'Monthly Expenses (RUB)'
+                }
+            }
+        }
     };
 
-    // Prepare chart data for Projections (Simple Linear Regression for Demo)
+    // Prepare chart data for Projections (Seasonal/Periodic)
     const projectionData = () => {
-        // Just projection of last 10 days into next 5
-        const last10Values = last10Tx.map(t => parseFloat(t.amount));
-        const avg = last10Values.reduce((a, b) => a + b, 0) / (last10Values.length || 1);
-        const projected = Array(5).fill(avg); // Simple average projection
+        // 1. Process all transactions into monthly totals (Expenses only for "Spend Trend")
+        const monthlyTotals: Record<string, number> = {};
+        const expenseTx = transactions.filter(t => t.category_type === 'EXPENSE');
         
+        expenseTx.forEach(t => {
+            const date = new Date(t.date);
+            const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`; // YYYY-MM
+            monthlyTotals[key] = (monthlyTotals[key] || 0) + parseFloat(t.amount);
+        });
+
+        // Sort keys
+        const sortedMonths = Object.keys(monthlyTotals).sort();
+        
+        // Take last 12 months for "Historical" view
+        const last12Months = sortedMonths.slice(-12);
+        
+        // 2. Calculate Seasonal Projections for next 6 months
+        const next6Months = [];
+        const projectedValues = [];
+        const lastDateStr = sortedMonths[sortedMonths.length - 1] || new Date().toISOString();
+        let currentDate = new Date(lastDateStr);
+        // Move to next month start
+        currentDate.setDate(15); // Safety mid-month
+        currentDate.setMonth(currentDate.getMonth() + 1);
+
+        for (let i = 0; i < 6; i++) {
+            const targetMonth = currentDate.getMonth() + 1; // 1-12
+            const targetMonthStr = String(targetMonth).padStart(2, '0');
+            const label = `${currentDate.toLocaleString('default', { month: 'short' })} ${currentDate.getFullYear()}`;
+            next6Months.push(label);
+
+            // Find all historical data for this specific month (e.g. all "May"s)
+            const seasonalValues = Object.entries(monthlyTotals)
+                .filter(([key, val]) => key.endsWith(`-${targetMonthStr}`))
+                .map(([_, val]) => val);
+            
+            // Average them
+            const avg = seasonalValues.length > 0 
+                ? seasonalValues.reduce((a, b) => a + b, 0) / seasonalValues.length 
+                : (Object.values(monthlyTotals).reduce((a, b) => a + b, 0) / (Object.values(monthlyTotals).length || 1)); // Fallback to general avg
+            
+            projectedValues.push(avg);
+            currentDate.setMonth(currentDate.getMonth() + 1);
+        }
+
+        // 3. Construct Chart Data
         return {
-            labels: [...last10Tx.map(t => t.date), 'Next 1', 'Next 2', 'Next 3', 'Next 4', 'Next 5'],
+            labels: [...last12Months, ...next6Months],
             datasets: [
                 {
-                    label: 'Historical',
-                    data: [...last10Values, null, null, null, null, null],
+                    label: 'Historical Expenses',
+                    data: [...last12Months.map(m => monthlyTotals[m]), ...Array(6).fill(null)],
                     borderColor: 'hsl(222.2 47.4% 11.2%)',
                     backgroundColor: 'hsl(222.2 47.4% 11.2% / 0.5)',
                     tension: 0.3,
                 },
                 {
-                    label: 'Projection',
+                    label: 'Seasonal Projection',
                     data: [
-                         ...Array(last10Values.length - 1).fill(null),
-                         last10Values[last10Values.length - 1], // connect lines
-                         ...projected
+                         ...Array(last12Months.length - 1).fill(null),
+                         monthlyTotals[last12Months[last12Months.length - 1]], // connect
+                         ...projectedValues
                     ],
-                    borderColor: 'hsl(217.2 91.2% 59.8%)', // blue
+                    borderColor: 'hsl(217.2 91.2% 59.8%)',
                     borderDash: [5, 5],
                     tension: 0.3,
                     pointStyle: 'rectRot'
@@ -253,8 +309,8 @@ export const Dashboard = () => {
                 {/* Main Line Chart with Projection */}
                 <Card className={`col-span-2 lg:col-span-4 ${interactiveCardClass}`}>
                     <CardHeader>
-                        <CardTitle className={underlineClass}>Overview & Projections</CardTitle>
-                        <CardDescription>Historical data vs Future Projection (avg).</CardDescription>
+                        <CardTitle className={underlineClass}>Monthly Expenses Trend</CardTitle>
+                        <CardDescription>Last 12 Months vs Seasonal Projection (Next 6 Mo).</CardDescription>
                     </CardHeader>
                     <CardContent className="h-[300px]">
                         {loading ? <Skeleton className="h-full w-full" /> : (
@@ -270,7 +326,7 @@ export const Dashboard = () => {
                 </Card>
 
                 {/* Category Doughnut Chart */}
-                 <Card className={`col-span-2 lg:col-span-3 ${interactiveCardClass}`}>
+                 <Card className={`col-span-2 lg:col-span-3 ${interactiveCardClass}`} onClick={() => navigate('/analytics')}>
                     <CardHeader>
                         <CardTitle className={underlineClass}>Spending by Category</CardTitle>
                         <CardDescription>Distribution of expenses.</CardDescription>

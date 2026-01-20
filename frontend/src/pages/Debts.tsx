@@ -49,6 +49,8 @@ export const Debts = () => {
     };
 
     const totalDebt = debts.filter(d => d.type === 'DEBT').reduce((acc, d) => acc + parseFloat(d.amount), 0);
+    const totalCredit = debts.filter(d => d.type === 'CREDIT').reduce((acc, d) => acc + parseFloat(d.amount), 0);
+    const netPosition = totalCredit - totalDebt;
 
     return (
         <div className="min-h-screen bg-background text-foreground p-6">
@@ -66,8 +68,13 @@ export const Debts = () => {
                         </CardHeader>
                         <CardContent>
                              {loading ? <Skeleton className="h-10 w-[150px]" /> : (
-                                <div className="text-4xl font-bold text-red-600">
-                                    {totalDebt.toFixed(2)} RUB
+                                <div>
+                                    <div className="text-4xl font-bold text-red-600">
+                                        {totalDebt.toFixed(2)} RUB
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mt-2">
+                                        Net Position: <span className={netPosition >= 0 ? "text-green-600" : "text-red-600"}>{netPosition >= 0 ? '+' : ''}{netPosition.toFixed(2)} RUB</span>
+                                    </p>
                                 </div>
                              )}
                         </CardContent>

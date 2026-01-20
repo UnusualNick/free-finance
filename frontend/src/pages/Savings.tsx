@@ -73,9 +73,12 @@ export const Savings = () => {
                         </CardHeader>
                         <CardContent>
                              {loading ? <Skeleton className="h-10 w-[150px]" /> : (
-                                <div className="text-4xl font-bold text-green-500">
-                                    {totalSavings.toFixed(2)} RUB
-                                </div>
+                                <>
+                                    <div className="text-4xl font-bold text-green-500">
+                                        {totalSavings.toFixed(2)} RUB
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mt-2">100% of your safety net</p>
+                                </>
                              )}
                         </CardContent>
                     </Card>
@@ -88,7 +91,14 @@ export const Savings = () => {
                              <div className="text-3xl font-bold text-primary">
                                 {projectedYearly.toFixed(2)} RUB
                              </div>
-                             <p className="text-sm text-muted-foreground mt-2">Based on individual interest rates</p>
+                             <div className="flex items-center gap-2 mt-2">
+                                <p className="text-sm text-green-500 font-medium">
+                                    +{(projectedYearly - totalSavings).toFixed(2)} RUB
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    (+{totalSavings > 0 ? ((projectedYearly - totalSavings) / totalSavings * 100).toFixed(2) : 0}%)
+                                </span>
+                             </div>
                         </CardContent>
                     </Card>
 

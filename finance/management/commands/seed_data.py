@@ -54,12 +54,22 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Created {len(cat_objs)} categories"))
 
         # Create Wallets
-        wallets_data = ["Main Card", "Cash Stash", "Savings Account", "Crypto Wallet"]
+        wallets_data = [
+            ("Main Card", "Tinkoff"),
+            ("Cash Stash", "Cash"),
+            ("Savings Account", "Sberbank"),
+            ("Crypto Wallet", "Binance")
+        ]
         wallet_objs = []
-        for name in wallets_data:
+        for name, bank in wallets_data:
             wallet, _ = Wallet.objects.get_or_create(
-                user=user, name=name, defaults={"currency": "RUB", "balance": 0}
+                user=user, 
+                name=name, 
+                defaults={"currency": "RUB", "balance": 0, "bank_name": bank}
             )
+            if wallet.bank_name != bank: # Update if exists but different
+                 wallet.bank_name = bank
+                 wallet.save()
             wallet_objs.append(wallet)
 
         self.stdout.write(self.style.SUCCESS(f"Created {len(wallet_objs)} wallets"))
@@ -72,8 +82,8 @@ class Command(BaseCommand):
         # Delete old transactions for this user
         Transaction.objects.filter(wallet__in=wallet_objs).delete()
 
-        transactions_count = 300
-        start_date = timezone.now().date() - timedelta(days=365)
+        transactions_count = 600
+        start_date = timezone.now().date() - timedelta(days=730)
         
         for _ in range(transactions_count):
             wallet = random.choice(wallet_objs)

@@ -146,10 +146,16 @@ export const Expenses = () => {
                             <div>
                                 <div className="text-sm text-muted-foreground">Total Expenses</div>
                                 <div className="text-2xl font-bold">{totalExpenses.toFixed(2)} RUB</div>
+                                <p className="text-xs text-muted-foreground mt-1">100% of tracked spending</p>
                             </div>
                             <div>
                                 <div className="text-sm text-muted-foreground">Projected (30 Days)</div>
                                 <div className="text-2xl font-bold text-muted-foreground">{projectedNextMonth.toFixed(2)} RUB</div>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    {totalExpenses > 0 
+                                        ? `~${((projectedNextMonth - totalExpenses) / totalExpenses * 100).toFixed(1)}% change` 
+                                        : 'Insufficient data'}
+                                </p>
                             </div>
                         </CardContent>
                     </Card>
