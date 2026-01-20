@@ -1,5 +1,4 @@
-// src/api.js
-import axios from 'axios';
+import axios, { InternalAxiosRequestConfig } from 'axios';
 
 const api = axios.create({
     baseURL: '/api/',
@@ -9,7 +8,7 @@ const api = axios.create({
 });
 
 // Add CSRF token to requests
-const getCookie = (name) => {
+const getCookie = (name: string): string | null => {
     let cookieValue = null;
     if (document.cookie && document.cookie !== '') {
         const cookies = document.cookie.split(';');
@@ -24,7 +23,7 @@ const getCookie = (name) => {
     return cookieValue;
 }
 
-api.interceptors.request.use((config) => {
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     config.headers['X-CSRFToken'] = getCookie('csrftoken');
     return config;
 });

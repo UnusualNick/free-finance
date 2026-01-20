@@ -35,7 +35,7 @@ seed:
 # Frontend
 .PHONY: build-front
 build-front:
-	cd frontend && npm install && npm run build
+	cd frontend && pnpm install && pnpm run build
 
 # Quality & DX
 .PHONY: lint format pre-commit install
